@@ -6,13 +6,13 @@ package and imports only the feature it needs.
 
 ## Packages
 
-| Package                                                 | Subpaths                                                        | Installed dependencies                         |
-| ------------------------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------- |
-| [@ponado-org/utils](./packages/utils)                   | `date`, `lt`, `shortcuts`, `notifications`, `sse`, `sse/server` | none                                           |
-| [@ponado-org/integrations](./packages/integrations)     | `s3`, `storage`, `email`, `google-calendar`, `stockx`           | only the SDKs for the subpaths you import      |
-| [@ponado-org/documents](./packages/documents)           | `docx`, `pdf`, `xlsx`, `typst`, `shared`, `cli`                 | only the libraries for the subpaths you import |
-| [@ponado-org/docker-image](./packages/docker-image)     | CLI (`ponado-docker-image`)                                     | none                                           |
-| [@ponado-org/lucide-codemod](./packages/lucide-codemod) | CLI (`lucide-codemod`)                                          | none                                           |
+| Package                                                 | Subpaths                                                                  | Installed dependencies                         |
+| ------------------------------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------- |
+| [@ponado-org/utils](./packages/utils)                   | `date`, `lt`, `verbal`, `shortcuts`, `notifications`, `sse`, `sse/server` | none                                           |
+| [@ponado-org/integrations](./packages/integrations)     | `s3`, `storage`, `email`, `google-calendar`, `stockx`                     | only the SDKs for the subpaths you import      |
+| [@ponado-org/documents](./packages/documents)           | `docx`, `pdf`, `xlsx`, `typst`, `shared`, `cli`                           | only the libraries for the subpaths you import |
+| [@ponado-org/docker-image](./packages/docker-image)     | CLI (`ponado-docker-image`)                                               | none                                           |
+| [@ponado-org/lucide-codemod](./packages/lucide-codemod) | CLI (`lucide-codemod`)                                                    | none                                           |
 
 Subpaths keep bundles small, and heavy SDKs are **not installed automatically**.
 Each package lists the libraries for its subpaths in `subpathDependencies`;

@@ -8,6 +8,7 @@ way in, so a bundler can never pull in features you didn't ask for.
 | ---------------- | ------------------------------------------------------------- |
 | `/date`          | Date maths and Lithuanian date formatting                     |
 | `/lt`            | Lithuanian declension, holidays, amounts, filename sanitizing |
+| `/verbal`        | Amounts in Lithuanian or English, with currency declension    |
 | `/shortcuts`     | Keyboard shortcut normalization, matching and platform labels |
 | `/notifications` | Typed in-process notification bus                             |
 | `/sse`           | Fetch-based typed SSE client                                  |
@@ -54,7 +55,7 @@ import {
 } from '@ponado-org/utils/lt';
 
 declineFullName('Jonas Petraitis', 'kilmininkas');
-getVerbalAmount(1234.56); // "tūkstantis du šimtai trisdešimt keturi eurai 56 ct"
+getVerbalAmount(1234); // "vienas tūkstantis du šimtai trisdešimt keturi"
 isHoliday(new Date('2024-02-16')); // true
 sanitizeFilename('file:name?.txt'); // "filename.txt"
 normalizeLithuanianLetters('ąčęėįšųūž'); // "aceeisuuz"
@@ -62,6 +63,25 @@ normalizeLithuanianLetters('ąčęėįšųūž'); // "aceeisuuz"
 
 Cases: `vardininkas`, `kilmininkas`, `naudininkas`, `galininkas`, `inagininkas`,
 `vietininkas`, `šauksmininkas`.
+
+`/lt`'s `getVerbalAmount` is Lithuanian-only and returns number words without a
+currency. Use `/verbal` for English or for invoice-style amounts.
+
+## `/verbal`
+
+```ts
+import { getVerbalAmount } from '@ponado-org/utils/verbal';
+
+getVerbalAmount(21); // "dvidešimt vienas"
+getVerbalAmount(21, { currency: 'EUR' }); // "dvidešimt vienas euras"
+getVerbalAmount(1234.55, { language: 'lt', currency: 'EUR' });
+// "vienas tūkstantis du šimtai trisdešimt keturi eurai 55 ct"
+getVerbalAmount(2.01, { language: 'en', currency: 'USD' });
+// "two dollars 1 ct"
+```
+
+Languages: `lt` (default), `en`. Currencies: `EUR`, `USD`. The fractional
+part is rounded to whole cents and `centsSuffix` defaults to `"ct"`.
 
 ## `/shortcuts`
 

@@ -29,6 +29,10 @@
 			"types": "./dist/shortcuts.d.mts",
 			"import": "./dist/shortcuts.mjs"
 		},
+		"./verbal": {
+			"types": "./dist/verbal.d.mts",
+			"import": "./dist/verbal.mjs"
+		},
 		"./sse": {
 			"types": "./dist/sse.d.mts",
 			"import": "./dist/sse.mjs"
