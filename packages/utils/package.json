@@ -1,7 +1,7 @@
 {
 	"name": "@ponado-org/utils",
 	"type": "module",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"description": "Zero-dependency, browser-safe utilities: dates, Lithuanian language, shortcuts, notifications and SSE",
 	"author": "Adomas Poniškaitis <adomas@ponado.lt>",
 	"license": "MIT",
