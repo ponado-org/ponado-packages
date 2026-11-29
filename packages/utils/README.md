@@ -66,16 +66,35 @@ Cases: `vardininkas`, `kilmininkas`, `naudininkas`, `galininkas`, `inagininkas`,
 ## `/shortcuts`
 
 ```ts
-import { handleShortcuts, KeyCode, shortcutLabel } from '@ponado-org/utils/shortcuts';
+import {
+	digitShortcuts,
+	handleShortcuts,
+	KeyCode,
+	shortcutCompactLabel,
+	shortcutLabel,
+	shortcutParts
+} from '@ponado-org/utils/shortcuts';
 
 handleShortcuts(event, [{ code: KeyCode.S, mod: true, handler: () => save() }]);
 
+// Treat open menus and dialogs as non-shortcut contexts.
+handleShortcuts(event, shortcuts, {
+	ignoreSelector: '[role="menu"], [data-bits-dialog-content]'
+});
+
 shortcutLabel({ code: KeyCode.S, mod: true }); // "⌘ + S" on mac, "Ctrl + S" elsewhere
+shortcutParts({ code: KeyCode.S, mod: true }); // ["⌘", "S"] / ["Ctrl", "S"]
+shortcutCompactLabel({ code: KeyCode.S, mod: true }); // "<M-S>" / "<C-S>"
+
+// Quick-select the first nine pages with 1-9 (numpad works too).
+const shortcuts = digitShortcuts(pages, (page, digit) => open(page, digit));
 ```
 
 `handleShortcuts` only calls `event.preventDefault()` when a shortcut matches,
-and skips typing targets (inputs, textareas, selects, contenteditable) unless
-configured otherwise.
+skips typing targets (inputs, textareas, selects, contenteditable) unless
+configured otherwise, and returns early when the event was already handled.
+`digitShortcuts` binds the number row and the numpad to an ordered list of up
+to nine targets.
 
 ## `/notifications`
 
