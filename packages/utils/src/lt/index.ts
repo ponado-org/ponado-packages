@@ -4,7 +4,6 @@ export {
 	declineFullName,
 	declineName
 } from './lithuanian-declination.js';
-export { getVerbalAmount } from './stringify-amount.js';
 export {
 	getEasterDate,
 	getLithuanianHolidays,

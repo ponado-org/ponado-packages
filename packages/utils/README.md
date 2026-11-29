@@ -7,7 +7,7 @@ way in, so a bundler can never pull in features you didn't ask for.
 | Subpath          | What it gives you                                             |
 | ---------------- | ------------------------------------------------------------- |
 | `/date`          | Date maths and Lithuanian date formatting                     |
-| `/lt`            | Lithuanian declension, holidays, amounts, filename sanitizing |
+| `/lt`            | Lithuanian declension, holidays, dates, filename sanitizing   |
 | `/verbal`        | Amounts in Lithuanian or English, with currency declension    |
 | `/shortcuts`     | Keyboard shortcut normalization, matching and platform labels |
 | `/notifications` | Typed in-process notification bus                             |
@@ -46,7 +46,6 @@ getDaysUntilAnniversary(birthDate);
 import {
 	declineName,
 	declineFullName,
-	getVerbalAmount,
 	getLithuanianHolidays,
 	isHoliday,
 	isDayOff,
@@ -55,7 +54,6 @@ import {
 } from '@ponado-org/utils/lt';
 
 declineFullName('Jonas Petraitis', 'kilmininkas');
-getVerbalAmount(1234); // "vienas tūkstantis du šimtai trisdešimt keturi"
 isHoliday(new Date('2024-02-16')); // true
 sanitizeFilename('file:name?.txt'); // "filename.txt"
 normalizeLithuanianLetters('ąčęėįšųūž'); // "aceeisuuz"
@@ -63,9 +61,6 @@ normalizeLithuanianLetters('ąčęėįšųūž'); // "aceeisuuz"
 
 Cases: `vardininkas`, `kilmininkas`, `naudininkas`, `galininkas`, `inagininkas`,
 `vietininkas`, `šauksmininkas`.
-
-`/lt`'s `getVerbalAmount` is Lithuanian-only and returns number words without a
-currency. Use `/verbal` for English or for invoice-style amounts.
 
 ## `/verbal`
 

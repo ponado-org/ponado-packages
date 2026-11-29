@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { getVerbalAmount as getLithuanianVerbalAmount } from '../src/lt/index';
 import { getVerbalAmount, numberToWords } from '../src/verbal/index';
 import { englishNumberWords } from '../src/verbal/languages/en';
 import { lithuanianNumberWords } from '../src/verbal/languages/lt';
@@ -68,9 +67,5 @@ describe('getVerbalAmount', () => {
 			'vienas euras 50 centų'
 		);
 		expect(getVerbalAmount(1.5, { currency: 'EUR', centsSuffix: '' })).toBe('vienas euras 50');
-	});
-
-	it('stays compatible with the Lithuanian-only helper', () => {
-		expect(getLithuanianVerbalAmount(21)).toBe(getVerbalAmount(21, { language: 'lt' }));
 	});
 });
