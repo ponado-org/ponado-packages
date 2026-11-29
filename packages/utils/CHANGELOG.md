@@ -1,5 +1,11 @@
 # @ponado-org/utils
 
+## 0.4.0
+
+### Minor Changes
+
+- 419ab08: Remove `getVerbalAmount` from the `/lt` subpath now that amount verbalization has its own `/verbal` home. This is a breaking change for `/lt` consumers; import `getVerbalAmount` from `@ponado-org/utils/verbal` instead.
+
 ## 0.3.0
 
 ### Minor Changes
