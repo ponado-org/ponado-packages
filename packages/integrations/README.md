@@ -235,6 +235,33 @@ stray calendars.
 `ping(calendarId?)` is the boot check: with a calendar it validates access to
 that calendar; without one it validates the credentials only (calendar list).
 
+### Event sync with stale ids
+
+Stored event ids are hints, not promises. After a service-account or calendar
+move an old id no longer resolves (Google answers 404), so `upsertEvent()` and
+`syncEvents()` create a fresh event instead of failing:
+
+```ts
+const results = await calendar.syncEvents({
+	targets: rows.map((row) => ({
+		calendarId: row.googleCalendarId,
+		eventId: row.googleCalendarEventId, // may be stale
+		context: row.id // echoed back in each result
+	})),
+	event: { summary: 'Task', start: { date: '2026-11-30' }, end: { date: '2026-12-01' } }
+});
+
+for (const result of results) {
+	if (result.ok) await saveEventId(result.context!, result.eventId);
+	else log.warn({ err: result.error, calendarId: result.calendarId });
+}
+```
+
+`syncEvents()` never throws — one broken calendar cannot stop the others or the
+caller's write. `deleteEvents()` follows the same per-target contract, and
+`deleteEvent()` treats 404/410 as “already gone”. `isCalendarEntryMissing()` is
+exported for callers that need the same classification.
+
 ## `/stockx`
 
 StockX API client (`StockxClient`) with built-in token exchange. No extra
