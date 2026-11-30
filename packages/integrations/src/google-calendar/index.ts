@@ -77,6 +77,74 @@ export type CreateCalendarOptions = {
 	timeZone?: string;
 };
 
+/** A stored event id plus the calendar it belongs to. */
+export type CalendarEventRef = {
+	calendarId: string;
+	/** Stored Google event id. Treated as a hint — it may be stale. */
+	eventId?: string | null;
+};
+
+/**
+ * The caller's opaque value, echoed back in each result so apps can map
+ * outcomes to their own rows without relying on calendar ids being unique.
+ */
+export type CalendarEventTarget<TContext = unknown> = CalendarEventRef & {
+	context?: TContext;
+};
+
+export type CalendarEventSyncResult<TContext = unknown> =
+	| {
+			ok: true;
+			calendarId: string;
+			eventId: string;
+			created: boolean;
+			context?: TContext;
+	  }
+	| {
+			ok: false;
+			calendarId: string;
+			error: unknown;
+			context?: TContext;
+	  };
+
+export type CalendarEventDeleteTarget<TContext = unknown> = {
+	calendarId: string;
+	eventId: string;
+	context?: TContext;
+};
+
+export type CalendarEventDeleteResult<TContext = unknown> =
+	| {
+			ok: true;
+			calendarId: string;
+			eventId: string;
+			context?: TContext;
+	  }
+	| {
+			ok: false;
+			calendarId: string;
+			eventId: string;
+			error: unknown;
+			context?: TContext;
+	  };
+
+/**
+ * Google answers 404 for a deleted event *and* for a calendar the caller
+ * cannot see; a recently deleted event may still report 410.
+ */
+export function isCalendarEntryMissing(err: unknown): boolean {
+	if (typeof err !== 'object' || err === null) return false;
+
+	const { code, status, response } = err as {
+		code?: string | number;
+		status?: number;
+		response?: { status?: number };
+	};
+	const httpStatus = Number(code ?? status ?? response?.status);
+
+	return httpStatus === 404 || httpStatus === 410;
+}
+
 export class GoogleCalendarClient {
 	#client: ReturnType<typeof calendar> | null = null;
 	#options: CalendarClientOptions | null = null;
@@ -281,13 +349,120 @@ export class GoogleCalendarClient {
 			await this.#c.events.delete({ calendarId: id, eventId, sendUpdates: 'none' });
 			this.#logger.info(`Removed event ${eventId} from calendar ${id}`);
 		} catch (err) {
-			const error = err as { code?: number };
-			if (error.code === 410) {
-				this.#logger.info(`Event ${eventId} already deleted (410)`);
+			// 404 covers an event deleted in the Google UI and a calendar this
+			// service account can no longer see; both mean "nothing left to do".
+			if (isCalendarEntryMissing(err)) {
+				this.#logger.info(`Event ${eventId} is already gone from calendar ${id}`);
 				return;
 			}
 			throw err;
 		}
+	}
+
+	/**
+	 * Ensures an event exists: updates the stored id when it still resolves,
+	 * otherwise creates a fresh event (e.g. after a service-account/calendar
+	 * move left stale ids behind).
+	 */
+	async upsertEvent({
+		eventId,
+		event,
+		calendarId
+	}: {
+		eventId?: string | null;
+		event: calendar_v3.Schema$Event;
+		calendarId?: string;
+	}): Promise<{ event: calendar_v3.Schema$Event; created: boolean }> {
+		if (eventId) {
+			try {
+				const updated = await this.updateEvent({ eventId, event, calendarId });
+				return { event: updated, created: false };
+			} catch (err) {
+				if (!isCalendarEntryMissing(err)) throw err;
+				this.#logger.warn(
+					{ calendarId: this.#resolveId(calendarId), eventId },
+					'Calendar event no longer exists — creating a new one'
+				);
+			}
+		}
+
+		const created = await this.insertEvent({ event, calendarId });
+		if (!created.id) throw new Error('Google Calendar returned no event id');
+		return { event: created, created: true };
+	}
+
+	/**
+	 * Upserts the same event into every target calendar. Never throws: each
+	 * target reports its own outcome, so one broken calendar cannot stop the
+	 * others or the caller's write.
+	 */
+	async syncEvents<TContext = unknown>({
+		targets,
+		event
+	}: {
+		targets: CalendarEventTarget<TContext>[];
+		event: calendar_v3.Schema$Event;
+	}): Promise<CalendarEventSyncResult<TContext>[]> {
+		const results: CalendarEventSyncResult<TContext>[] = [];
+
+		for (const target of targets) {
+			try {
+				const synced = await this.upsertEvent({
+					eventId: target.eventId,
+					event,
+					calendarId: target.calendarId
+				});
+				if (!synced.event.id) throw new Error('Google Calendar returned no event id');
+				results.push({
+					ok: true,
+					calendarId: target.calendarId,
+					eventId: synced.event.id,
+					created: synced.created,
+					context: target.context
+				});
+			} catch (error) {
+				results.push({
+					ok: false,
+					calendarId: target.calendarId,
+					error,
+					context: target.context
+				});
+			}
+		}
+
+		return results;
+	}
+
+	/**
+	 * Deletes a batch of tracked events. Missing events are already treated as
+	 * success by `deleteEvent`; other failures are reported per target.
+	 */
+	async deleteEvents<TContext = unknown>(
+		targets: CalendarEventDeleteTarget<TContext>[]
+	): Promise<CalendarEventDeleteResult<TContext>[]> {
+		const results: CalendarEventDeleteResult<TContext>[] = [];
+
+		for (const target of targets) {
+			try {
+				await this.deleteEvent(target);
+				results.push({
+					ok: true,
+					calendarId: target.calendarId,
+					eventId: target.eventId,
+					context: target.context
+				});
+			} catch (error) {
+				results.push({
+					ok: false,
+					calendarId: target.calendarId,
+					eventId: target.eventId,
+					error,
+					context: target.context
+				});
+			}
+		}
+
+		return results;
 	}
 
 	async clearAllEvents(calendarId?: string) {

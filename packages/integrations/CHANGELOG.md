@@ -1,5 +1,20 @@
 # @ponado-org/integrations
 
+## 0.6.1
+
+### Patch Changes
+
+- Google Calendar: move stale-event recovery into the client.
+
+    - `upsertEvent()` updates a stored event id and transparently creates a fresh
+      event when Google no longer knows it (404/410, e.g. after a service-account
+      or calendar move).
+    - `syncEvents()` upserts one event across many calendars and reports each
+      target independently instead of failing the whole batch.
+    - `deleteEvents()` deletes tracked events per target; `deleteEvent()` now treats
+      404 like 410 (already gone) and `isCalendarEntryMissing()` is exported for
+      callers that need the same classification.
+
 ## 0.6.0
 
 ### Minor Changes
